@@ -1,0 +1,102 @@
+/* =====================================================================
+   firefox-minimal-navbar
+
+   The navigation toolbar shows nothing but the page URL until the pointer
+   enters it. Everything else — extension buttons, the identity/shield
+   icons, the star, reload/stop, downloads, the account button, and the URL
+   bar's own field background — fades out and collapses to zero width.
+
+   Deliberately tab- and sidebar-neutral: no rule below matches a tab, the
+   tab strip, or the sidebar. Firefox styles those itself, so this works
+   unchanged with native vertical tabs.
+
+   The auto-hide block is adapted from EdgyArc-fr's urlbar-tweaks.css
+   (github.com/artsyfriedchicken/EdgyArc-fr, MPL-2.0), lifted out of the
+   full theme because that theme's tab geometry is written for the
+   horizontal tab strip and misplaces the tile and favicon in a vertical
+   launcher.
+   ===================================================================== */
+
+/* Centre the URL text while the bar is idle. */
+#urlbar:not([breakout][breakout-extend]) #urlbar-input {
+  text-align: center !important;
+}
+
+/* The main event: the navbar shows nothing but the URL until pointed at.
+   Includes the URL bar's own field background, so the address reads as plain
+   centred text rather than sitting in a box. Width collapses too, otherwise
+   hidden buttons would still reserve their space. */
+:root[windowtype="navigator:browser"]:not([customizing]) #nav-bar.browser-toolbar:not(:hover) {
+  #identity-icon-box,
+  #identity-permission-box,
+  .notification-anchor-icon,
+  #tracking-protection-icon-container,
+  #urlbar-background::before,
+  #star-button,
+  #page-action-buttons,
+  #fxa-toolbar-menu-button,
+  .webextension-browser-action,
+  #stop-reload-button,
+  #downloads-button,
+  #urlbar:not([breakout-extend][focused]) #urlbar-background,
+  .toolbarbutton-icon {
+    opacity: 0 !important;
+    width: 0.1px !important;
+    transition:
+      opacity 0ms linear,
+      width 0ms 0ms linear !important;
+  }
+}
+
+/* Page actions (reader mode, bookmark star, etc.) stay out of the way until
+   the pointer is actually over the URL bar, and sit back at 70% when shown. */
+#urlbar:not(:hover) #page-action-buttons .urlbar-page-action:not([open]) {
+  visibility: collapse;
+}
+
+#identity-box,
+#tracking-protection-icon-container,
+#page-action-buttons .urlbar-page-action:not([open]) {
+  opacity: 0.7 !important;
+}
+
+/* Keep the results dropdown centred and wide once typing starts. */
+#urlbar[breakout][breakout-extend] {
+  width: 70vw !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 600 !important;
+}
+
+/* =====================================================================
+   Readable native dialogs & prompts (alert/confirm/prompt/auth/etc.)
+   Forces an opaque, high-contrast surface so macOS vibrancy / the dialog
+   material can never wash out the text — regardless of the page behind it.
+   Optional — delete this block if native dialogs already read fine.
+   ===================================================================== */
+.dialogBox,
+.dialogBox:not(.spotlightBox),
+.dialogOverlay .dialogBox,
+dialog,
+#commonDialog,
+.tabmodalprompt,
+.tabmodalprompt .tabmodalprompt-mainContainer {
+  appearance: none !important;
+  -moz-default-appearance: none !important;
+  backdrop-filter: none !important;
+  background-color: #ffffff !important;
+  color: #15141a !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  .dialogBox,
+  .dialogBox:not(.spotlightBox),
+  .dialogOverlay .dialogBox,
+  dialog,
+  #commonDialog,
+  .tabmodalprompt,
+  .tabmodalprompt .tabmodalprompt-mainContainer {
+    background-color: #1c1b22 !important;
+    color: #fbfbfe !important;
+  }
+}
