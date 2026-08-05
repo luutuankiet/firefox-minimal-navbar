@@ -1,5 +1,9 @@
 # firefox-minimal-navbar
 
+<img width="1044" height="767" alt="image" src="https://github.com/user-attachments/assets/0f62076c-4799-4e36-b79b-fb8edb22ea7c" />
+
+
+
 A single `userChrome.css` that empties the Firefox navigation toolbar until you
 point at it. Idle, the toolbar shows one thing: the page URL, centred, as plain
 text with no field box around it. On hover, everything comes back instantly.
