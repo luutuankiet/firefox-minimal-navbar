@@ -18,12 +18,12 @@ A Firefox profile customization kit. The repo root IS the profile's
    single `autoconfig.cfg` and writes it into the Firefox app bundle.
    The app bundle is wiped by Firefox updates -- re-run the installer.
 
-## Read TRAPS.md first
+## Read the traps catalogue first
 
-Before touching any autoconfig or userChromeJS code, read `TRAPS.md`.
-It documents three APIs that look correct but silently fail in autoconfig
-context (Firefox 156+). Getting this wrong costs hours of debugging with
-no error messages.
+Before touching any autoconfig or userChromeJS code, scan
+[docs/traps/](docs/traps/). It documents APIs that look correct but
+silently fail in autoconfig context (Firefox 156+). Getting this wrong
+costs hours of debugging with no error messages.
 
 ## Repo layout
 
@@ -46,27 +46,17 @@ Files NOT tracked (local to the profile):
 - `chrome/firefox-csshacks/` -- third-party CSS snippets
 - `fixed-window-size.uc.js` (at root) -- old standalone copy, unused
 
-## How autoconfig works (the real version)
+## How autoconfig works
 
-Read TRAPS.md for what does NOT work. Here is what does:
+Two files in `Firefox.app/Contents/Resources/`, both destroyed by updates,
+both recreated by `userChromeJS/install-autoconfig.sh`:
 
-1. `Firefox.app/Contents/Resources/defaults/pref/autoconfig.js`
-   -- pref file that tells Firefox to load `autoconfig.cfg`.
+1. `defaults/pref/autoconfig.js` -- pref file pointing Firefox at the cfg
+2. `autoconfig.cfg` -- assembled at install time from `userChromeJS/*.uc.js`
 
-2. `Firefox.app/Contents/Resources/autoconfig.cfg`
-   -- assembled by `install-autoconfig.sh` from all `userChromeJS/*.uc.js`
-   files. Each script is wrapped in a `try/catch`. Runs at app startup
-   with chrome privileges (`Services`, `Ci`, `Cu` available).
-   `general.config.sandbox_enabled = false` is required.
-
-3. Scripts use `Services.wm.addListener()` (nsIWindowMediator) to
-   intercept window events. NOT `Services.obs.addObserver` -- see TRAPS.md.
-
-4. Variables that must outlive autoconfig execution use `var`, never
-   `let`/`const` -- see TRAPS.md.
-
-**Both files in steps 1 and 2 are destroyed by Firefox updates.**
-Re-run `install-autoconfig.sh` or `~/scripts/firefox-autoconfig.sh`.
+Scripts use `Services.wm.addListener()`. `Services.obs` and `loadSubScript`
+do not work from autoconfig context -- see [docs/traps/](docs/traps/).
+Variables must be `var`, not `let`/`const`. See [docs/architecture/autoconfig-runtime.md](docs/architecture/autoconfig-runtime.md).
 
 ## fixed-window-size.uc.js -- design
 
@@ -97,4 +87,41 @@ Re-run `install-autoconfig.sh` or `~/scripts/firefox-autoconfig.sh`.
 
 The wrapper at `~/scripts/firefox-autoconfig.sh` auto-detects the
 profile by parsing `[Install*]` sections in `profiles.ini` -- NOT the
-`Default=1` flag on `[Profile*]` sections. See TRAPS.md trap #4.
+`Default=1` flag on `[Profile*]` sections. See
+[docs/traps/PROFILES_INI_DEFAULT_FLAG_WRONG_PROFILE.md](docs/traps/PROFILES_INI_DEFAULT_FLAG_WRONG_PROFILE.md).
+
+<!-- Standard block. Everything above belongs to this project; everything below is
+     the pointer every repo laid out this way carries. -->
+
+## Documentation
+
+Indexed in [docs/README.md](docs/README.md). Every page is self-contained -- it
+assumes you opened that one file and have nothing else loaded.
+
+| where | what | read it |
+|---|---|---|
+| [architecture/](docs/architecture/) | where behaviour lives, one page per area | before going looking for something |
+| [traps/](docs/traps/) | failure modes with no error message, indexed by symptom | before debugging something wrong but not crashing |
+| [reference/](docs/reference/) | simply true, expensive to re-derive | when you need the detail |
+| [adr/](docs/adr/) | why the repo is the way it is | before changing something that looks odd |
+
+## Before you wrap up
+
+Leave the repo holding what this session cost you to find out. Four rules.
+
+1. **Sort it, and expect most of it to go nowhere.** A next action is an issue. A
+   durable, expensive-to-re-derive fact is a page. A choice that was hard to
+   reverse, surprising without context and a real trade-off is a decision record
+   under `docs/adr/`. Status, dates, version pins and plans are none of those --
+   delete them.
+2. **A doc is the last resort.** Type error -> test -> comment at the site -> doc.
+   Name the single line you would have commented instead; if you can name it,
+   comment it and stop.
+3. **Verify against running code before writing, and date the page `verified:`.**
+   Anything remembered from earlier in the session is stale until re-read. Deleting
+   a draft because the problem is already fixed is a success.
+4. **Append, never rewrite.** Supersede a merged decision record with a new one
+   naming what it replaces. A trap filename is an identifier quoted elsewhere:
+   edit the body, never the name.
+
+Then run `scripts/gen-docs-index.sh`. Never hand-maintain an index.
