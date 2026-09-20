@@ -239,3 +239,65 @@ EdgyArc-fr directly — it is the better choice for that.
 ## License
 
 [MPL-2.0](./LICENSE), matching upstream.
+
+## userChromeJS — fixed new-window size
+
+New browser windows (Cmd+N, "Open Link in New Window") are forced to open
+at **900×900** instead of inheriting the current window's size. The first
+window on startup keeps its natural size so your main working window stays
+large. Popups and DevTools are not affected.
+
+This uses Firefox's **autoconfig** mechanism to run a privileged JS script
+at startup.
+
+### Install
+
+**1. Install the autoconfig loader into the Firefox app bundle.**
+
+```sh
+git clone https://github.com/luutuankiet/firefox-minimal-navbar.git
+cd firefox-minimal-navbar
+chmod +x userChromeJS/install-loader.sh
+./userChromeJS/install-loader.sh
+```
+
+This creates two files inside `/Applications/Firefox.app/`. They are
+**wiped by every Firefox update** — re-run the script after updating.
+
+**2. Copy the script into your profile's `chrome/` folder.**
+
+```sh
+PROFILE="$HOME/Library/Application Support/Firefox/Profiles/<your-profile-id>"
+cp userChromeJS/fixed-window-size.uc.js "$PROFILE/chrome/"
+```
+
+Or, if you already know your profile path:
+
+```sh
+cp userChromeJS/fixed-window-size.uc.js \
+  ~/Library/Application\ Support/Firefox/Profiles/gnhr1xsx.default-release-1735618853380/chrome/
+```
+
+**3. Fully quit and reopen Firefox** (Cmd+Q, then relaunch).
+
+### Verify
+
+Open `about:config` and confirm `general.config.filename` is set to
+`autoconfig.cfg`. Then press Cmd+N — the new window should be 900×900.
+
+### After a Firefox update
+
+Re-run step 1:
+
+```sh
+cd firefox-minimal-navbar
+./userChromeJS/install-loader.sh
+```
+
+The `.uc.js` file in your profile is safe — only the app-bundle loader
+needs reinstalling.
+
+### Changing the window size
+
+Edit `TARGET_WIDTH` and `TARGET_HEIGHT` in `fixed-window-size.uc.js`,
+copy it back to your profile's `chrome/` folder, and restart Firefox.
