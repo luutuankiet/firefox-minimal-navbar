@@ -240,64 +240,99 @@ EdgyArc-fr directly — it is the better choice for that.
 
 [MPL-2.0](./LICENSE), matching upstream.
 
-## userChromeJS — fixed new-window size
+## userChromeJS -- fixed new-window size
 
-New browser windows (Cmd+N, "Open Link in New Window") are forced to open
-at **900×900** instead of inheriting the current window's size. The first
-window on startup keeps its natural size so your main working window stays
+New browser windows (Cmd+N, "Open Link in New Window") open at a
+**relative size** (40% screen width, 67% height, minimum 600x600)
+instead of inheriting the current window's dimensions. The first window
+on startup keeps its natural size so your main working window stays
 large. Popups and DevTools are not affected.
 
-This uses Firefox's **autoconfig** mechanism to run a privileged JS script
-at startup.
+This uses Firefox's **autoconfig** mechanism to run privileged JS at
+startup. See `TRAPS.md` for pitfalls discovered during development --
+several APIs that look correct silently fail in this context.
 
 ### Install
 
-**1. Install the autoconfig loader into the Firefox app bundle.**
+This repo is designed to live directly inside your Firefox profile's
+`chrome/` directory.
+
+**1. Find your profile folder.**
+
+Open `about:support` in Firefox, find *Profile Folder*, click
+*Open Directory*. Or parse `profiles.ini` -- see *Finding your profile*
+below.
+
+**2. Clone into the profile's `chrome/` folder.**
+
+If `chrome/` already exists, back up and remove it first, or `git init`
+inside it and add this repo as a remote.
 
 ```sh
-git clone https://github.com/luutuankiet/firefox-minimal-navbar.git
-cd firefox-minimal-navbar
-chmod +x userChromeJS/install-loader.sh
-./userChromeJS/install-loader.sh
+cd "<your profile folder>"
+git clone https://github.com/luutuankiet/firefox-minimal-navbar.git chrome
 ```
 
-This creates two files inside `/Applications/Firefox.app/`. They are
-**wiped by every Firefox update** — re-run the script after updating.
-
-**2. Copy the script into your profile's `chrome/` folder.**
+**3. Run the installer.**
 
 ```sh
-PROFILE="$HOME/Library/Application Support/Firefox/Profiles/<your-profile-id>"
-cp userChromeJS/fixed-window-size.uc.js "$PROFILE/chrome/"
+cd chrome
+./userChromeJS/install-autoconfig.sh
 ```
 
-Or, if you already know your profile path:
+This assembles all `userChromeJS/*.uc.js` scripts into a single
+`autoconfig.cfg` and writes it (plus a pref file) into the Firefox app
+bundle at `/Applications/Firefox.app/Contents/Resources/`.
 
-```sh
-cp userChromeJS/fixed-window-size.uc.js \
-  ~/Library/Application\ Support/Firefox/Profiles/gnhr1xsx.default-release-1735618853380/chrome/
-```
-
-**3. Fully quit and reopen Firefox** (Cmd+Q, then relaunch).
+**4. Fully quit and reopen Firefox** (Cmd+Q, then relaunch).
 
 ### Verify
 
 Open `about:config` and confirm `general.config.filename` is set to
-`autoconfig.cfg`. Then press Cmd+N — the new window should be 900×900.
+`autoconfig.cfg`. Then press Cmd+N -- the new window should be smaller
+than your current one.
 
 ### After a Firefox update
 
-Re-run step 1:
+Firefox updates wipe the app bundle and destroy `autoconfig.cfg`. Run:
 
 ```sh
-cd firefox-minimal-navbar
-./userChromeJS/install-loader.sh
+~/scripts/firefox-autoconfig.sh
 ```
 
-The `.uc.js` file in your profile is safe — only the app-bundle loader
-needs reinstalling.
+Or, if you are in the profile's chrome/ directory:
+
+```sh
+./userChromeJS/install-autoconfig.sh
+```
+
+The scripts in your profile's `chrome/` directory are not affected by
+updates -- only the assembled cfg in the app bundle needs reinstalling.
+
+### Ergonomic wrapper
+
+Copy `~/scripts/firefox-autoconfig.sh` from this session (or write your
+own). It auto-detects the active Firefox profile by parsing
+`profiles.ini` and calls `install-autoconfig.sh`. One command, no
+arguments needed.
 
 ### Changing the window size
 
-Edit `TARGET_WIDTH` and `TARGET_HEIGHT` in `fixed-window-size.uc.js`,
-copy it back to your profile's `chrome/` folder, and restart Firefox.
+Edit `_widthPct`, `_heightPct`, `_minW`, `_minH` in
+`userChromeJS/fixed-window-size.uc.js`, re-run the installer, and
+restart Firefox.
+
+### Finding your profile
+
+The `Default=1` flag in `profiles.ini` is **not reliable** -- it points
+to a generic "default" profile that Firefox release may not actually use.
+The authoritative source is the `[Install<hash>]` section:
+
+```
+[Install2656FF1E876E9973]
+Default=Profiles/gnhr1xsx.default-release-1735618853380
+```
+
+Open `about:support` in Firefox for the definitive answer, or let the
+`~/scripts/firefox-autoconfig.sh` wrapper handle detection
+automatically.

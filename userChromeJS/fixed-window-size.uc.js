@@ -1,50 +1,41 @@
 // fixed-window-size.uc.js
-// Forces new browser windows (Cmd+N, "Open Link in New Window", etc.)
-// to open at a fixed 900x900 size.
-//
-// On a 2400x1350 logical display that is ~37.5% width x 66.7% height.
+// Forces new browser windows to open at a fixed percentage of the screen.
 //
 // The FIRST browser window (startup / session restore) keeps its
 // default size so your main working window stays large.
 // Popup windows, DevTools, and other non-browser chromes are ignored.
 //
-// Requires: Firefox autoconfig loader (see install-loader.sh).
+// Uses Services.wm.addListener (nsIWindowMediator) -- the only API that
+// reliably intercepts window opens from autoconfig context.
+// See TRAPS.md for why Services.obs / loadSubScript do not work here.
 
-(function () {
-  "use strict";
+var _fwsWatcher = {
+  _first: false,
+  _widthPct: 0.40,
+  _heightPct: 0.67,
+  _minW: 600,
+  _minH: 600,
 
-  const TARGET_WIDTH = 900;
-  const TARGET_HEIGHT = 900;
+  onOpenWindow: function(aXULWindow) {
+    let domWindow = aXULWindow.QueryInterface(Ci.nsIInterfaceRequestor)
+                              .getInterface(Ci.nsIDOMWindow);
+    domWindow.addEventListener("load", function() {
+      let wtype = domWindow.document.documentElement.getAttribute("windowtype");
+      if (wtype !== "navigator:browser") return;
 
-  let firstBrowserWindowSeen = false;
+      if (!_fwsWatcher._first) {
+        _fwsWatcher._first = true;
+        return;
+      }
 
-  Services.obs.addObserver(
-    {
-      observe(subject, topic) {
-        if (topic !== "domwindowopened") return;
+      let sw = domWindow.screen.availWidth;
+      let sh = domWindow.screen.availHeight;
+      let w = Math.max(Math.round(sw * _fwsWatcher._widthPct), _fwsWatcher._minW);
+      let h = Math.max(Math.round(sh * _fwsWatcher._heightPct), _fwsWatcher._minH);
+      domWindow.resizeTo(w, h);
+    }, { once: true });
+  },
+  onCloseWindow: function() {},
+};
 
-        let win = subject.QueryInterface(Ci.nsIDOMWindow);
-        win.addEventListener(
-          "DOMContentLoaded",
-          function () {
-            let dominated = win.document.documentElement;
-
-            // Only act on normal browser windows
-            if (dominated.getAttribute("windowtype") !== "navigator:browser")
-              return;
-
-            // Let the first browser window keep its natural size
-            if (!firstBrowserWindowSeen) {
-              firstBrowserWindowSeen = true;
-              return;
-            }
-
-            win.resizeTo(TARGET_WIDTH, TARGET_HEIGHT);
-          },
-          { once: true }
-        );
-      },
-    },
-    "domwindowopened"
-  );
-})();
+Services.wm.addListener(_fwsWatcher);

@@ -1,20 +1,17 @@
+
+
+/* floating findbar */
+
+/* @import url(chrome/firefox-csshacks/floating_findbar_on_top.css); */
+
 /* =====================================================================
-   firefox-minimal-navbar
+   Minimal navbar. Extracted 2026-08-04 from EdgyArc-fr's urlbar tweaks,
+   which was dropped because it also restyled tabs and the sidebar — and
+   that geometry was written for the horizontal tab strip, so it misplaced
+   the tab tile and favicon once native vertical tabs were turned on.
+   The old theme is parked in _disabled-edgyarc/ if anything is missed.
 
-   The navigation toolbar shows nothing but the page URL until the pointer
-   enters it. Everything else — extension buttons, the identity/shield
-   icons, the star, reload/stop, downloads, the account button, and the URL
-   bar's own field background — fades out and collapses to zero width.
-
-   Deliberately tab- and sidebar-neutral: no rule below matches a tab, the
-   tab strip, or the sidebar. Firefox styles those itself, so this works
-   unchanged with native vertical tabs.
-
-   The auto-hide block is adapted from EdgyArc-fr's urlbar-tweaks.css
-   (github.com/artsyfriedchicken/EdgyArc-fr, MPL-2.0), lifted out of the
-   full theme because that theme's tab geometry is written for the
-   horizontal tab strip and misplaces the tile and favicon in a vertical
-   launcher.
+   Nothing here touches tabs or the sidebar. Firefox styles those.
    ===================================================================== */
 
 /* Centre the URL text while the bar is idle. */
@@ -72,7 +69,7 @@
    Readable native dialogs & prompts (alert/confirm/prompt/auth/etc.)
    Forces an opaque, high-contrast surface so macOS vibrancy / the dialog
    material can never wash out the text — regardless of the page behind it.
-   Optional — delete this block if native dialogs already read fine.
+   Added 2026-06-17, carried over from the previous setup.
    ===================================================================== */
 .dialogBox,
 .dialogBox:not(.spotlightBox),
@@ -100,3 +97,4 @@ dialog,
     color: #fbfbfe !important;
   }
 }
+
