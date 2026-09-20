@@ -32,8 +32,7 @@ chrome/                                    (= profile's chrome/ dir)
 ├── userChrome.css                         # toolbar auto-hide CSS
 ├── userChromeJS/
 │   ├── fixed-window-size.uc.js            # relative-size new windows
-│   ├── install-autoconfig.sh              # assembles + installs cfg
-│   └── install-loader.sh                  # (legacy, replaced)
+│   └── install-autoconfig.sh              # assembles + installs cfg
 ├── TRAPS.md                               # broken APIs, workarounds
 ├── AGENTS.md                              # this file
 ├── README.md
