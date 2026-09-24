@@ -63,10 +63,12 @@ Variables must be `var`, not `let`/`const`. See [docs/architecture/autoconfig-ru
 - New browser windows open at **40% screen width, 67% screen height**,
   with a floor of 600x600. Dimensions are relative to
   `screen.availWidth` / `screen.availHeight`.
-- First browser window (startup/restore) is exempt -- keeps natural size.
+- New windows are **centered** on the available display area using
+  `screen.availLeft` / `screen.availTop` as origin (respects menubar and Dock).
+- First browser window (startup/restore) is exempt -- keeps natural size and position.
 - Non-browser windows (popups, DevTools, etc.) are exempt.
 - Detection uses `windowtype="navigator:browser"` on the document element.
-- Uses `Services.wm.addListener` with `onOpenWindow`, resizes on `load`.
+- Uses `Services.wm.addListener` with `onOpenWindow`, resizes and repositions on `load`.
 
 ## Common tasks
 

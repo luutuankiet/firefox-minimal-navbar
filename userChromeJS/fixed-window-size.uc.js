@@ -1,8 +1,9 @@
 // fixed-window-size.uc.js
-// Forces new browser windows to open at a fixed percentage of the screen.
+// Forces new browser windows to open at a fixed percentage of the screen,
+// centered on the available display area.
 //
 // The FIRST browser window (startup / session restore) keeps its
-// default size so your main working window stays large.
+// default size and position so your main working window stays as-is.
 // Popup windows, DevTools, and other non-browser chromes are ignored.
 //
 // Uses Services.wm.addListener (nsIWindowMediator) -- the only API that
@@ -33,6 +34,12 @@ var _fwsWatcher = {
       let w = Math.max(Math.round(sw * _fwsWatcher._widthPct), _fwsWatcher._minW);
       let h = Math.max(Math.round(sh * _fwsWatcher._heightPct), _fwsWatcher._minH);
       domWindow.resizeTo(w, h);
+
+      let sl = domWindow.screen.availLeft;
+      let st = domWindow.screen.availTop;
+      let left = sl + Math.round((sw - w) / 2);
+      let top = st + Math.round((sh - h) / 2);
+      domWindow.moveTo(left, top);
     }, { once: true });
   },
   onCloseWindow: function() {},
