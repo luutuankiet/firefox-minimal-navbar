@@ -19,7 +19,7 @@ so the tab tiles and favicons stay exactly where Firefox puts them.
 |---|---|
 | Idle | Centred URL text only |
 | Pointer over the toolbar | All buttons, full opacity, no animation delay |
-| Typing in the URL bar | Results dropdown, centred, 70% of window width |
+| Typing in the URL bar | Results dropdown, centred, 70% of window width; buttons stay hidden even with the pointer over the dropdown |
 
 Hidden while idle: extension buttons, identity/permission icons, the tracking
 protection shield, the bookmark star, page actions (reader mode etc.),
@@ -185,12 +185,12 @@ fine, since nothing in this file touches the sidebar either way.
 
 ## How it works
 
-The whole effect is one selector — a `:not(:hover)` guard on the toolbar,
-wrapping a list of child elements that get `opacity: 0` and `width: 0.1px`:
+The whole effect is one selector: a guard on the toolbar that matches when it
+is not hovered *or* when the URL results dropdown is open, wrapping a list of child elements that get `opacity: 0` and `width: 0.1px`:
 
 ```css
 :root[windowtype="navigator:browser"]:not([customizing])
-  #nav-bar.browser-toolbar:not(:hover) {
+  #nav-bar.browser-toolbar:is(:not(:hover), :has(#urlbar[open])) {
   /* ...button list... */
   opacity: 0 !important;
   width: 0.1px !important;
@@ -198,7 +198,7 @@ wrapping a list of child elements that get `opacity: 0` and `width: 0.1px`:
 }
 ```
 
-Three details that matter:
+Four details that matter:
 
 - **Width collapses, not just opacity.** Invisible buttons that still occupy
   their slots would keep the URL pinned off-centre.
@@ -206,6 +206,10 @@ Three details that matter:
   centred text rather than sitting inside a visible field.
 - **`:not([customizing])`** keeps everything visible while the *Customize
   Toolbar* screen is open — otherwise you would be dragging invisible buttons.
+- **`:has(#urlbar[open])` keeps buttons hidden while you type.** The results
+  dropdown is a child of `#nav-bar`, so a pointer resting over it counts as
+  hovering the toolbar. Without this guard, every keystroke re-renders the
+  results, the buttons pop back in, and the dropdown width flickers.
 
 The remaining rules centre the URL text, keep the search dropdown wide and
 centred once it expands, and force an opaque background on native dialogs

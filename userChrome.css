@@ -22,8 +22,10 @@
 /* The main event: the navbar shows nothing but the URL until pointed at.
    Includes the URL bar's own field background, so the address reads as plain
    centred text rather than sitting in a box. Width collapses too, otherwise
-   hidden buttons would still reserve their space. */
-:root[windowtype="navigator:browser"]:not([customizing]) #nav-bar.browser-toolbar:not(:hover) {
+   hidden buttons would still reserve their space.
+   The results dropdown is a child of #nav-bar, so hovering it counts as
+   hovering the toolbar; [open] keeps everything hidden while it shows. */
+:root[windowtype="navigator:browser"]:not([customizing]) #nav-bar.browser-toolbar:is(:not(:hover), :has(#urlbar[open])) {
   #identity-icon-box,
   #identity-permission-box,
   .notification-anchor-icon,
@@ -47,7 +49,7 @@
 
 /* Page actions (reader mode, bookmark star, etc.) stay out of the way until
    the pointer is actually over the URL bar, and sit back at 70% when shown. */
-#urlbar:not(:hover) #page-action-buttons .urlbar-page-action:not([open]) {
+#urlbar:is(:not(:hover), [open]) #page-action-buttons .urlbar-page-action:not([open]) {
   visibility: collapse;
 }
 

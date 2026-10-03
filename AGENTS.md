@@ -8,7 +8,8 @@ A Firefox profile customization kit. The repo root IS the profile's
 `chrome/` directory. There are two layers:
 
 1. **userChrome.css** -- a pure CSS stylesheet that hides the navigation
-   toolbar at rest and shows it on hover. No build step, no extensions.
+   toolbar at rest and shows it on hover (but never while the URL results
+   dropdown is open). No build step, no extensions.
    Firefox reads it at startup when
    `toolkit.legacyUserProfileCustomizations.stylesheets` is `true`.
 
