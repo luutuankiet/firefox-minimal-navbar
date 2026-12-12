@@ -14,7 +14,7 @@ A Firefox profile customization kit. The repo root IS the profile's
    `toolkit.legacyUserProfileCustomizations.stylesheets` is `true`.
 
 2. **userChromeJS** -- privileged JavaScript that runs inside Firefox via
-   the autoconfig mechanism. Source scripts live in `userChromeJS/*.uc.js`.
+   the autoconfig mechanism (macOS and Linux). Source scripts live in `userChromeJS/*.uc.js`.
    At install time, `install-autoconfig.sh` concatenates them into a
    single `autoconfig.cfg` and writes it into the Firefox app bundle.
    The app bundle is wiped by Firefox updates -- re-run the installer.
@@ -45,7 +45,6 @@ Files NOT tracked (local to the profile):
 - `userContent.css` -- legacy content stylesheet, inactive
 - `_disabled-edgyarc/` -- archived old theme
 - `chrome/firefox-csshacks/` -- third-party CSS snippets
-- `fixed-window-size.uc.js` (at root) -- old standalone copy, unused
 
 ## How autoconfig works
 
@@ -62,7 +61,9 @@ Variables must be `var`, not `let`/`const`. See [docs/architecture/autoconfig-ru
 ## fixed-window-size.uc.js -- design
 
 - New browser windows open at **40% screen width, 67% screen height**,
-  with a floor of 600x600. Dimensions are relative to
+  with a floor of 600x600, unless the machine overrides them with the
+  integer prefs `fws.widthPct`, `fws.heightPct`, `fws.minW`, `fws.minH`
+  (set in the profile's `user.js`; read at every window open). Dimensions are relative to
   `screen.availWidth` / `screen.availHeight`.
 - New windows are **centered** on the available display area using
   `screen.availLeft` / `screen.availTop` as origin (respects menubar and Dock).
@@ -75,9 +76,9 @@ Variables must be `var`, not `let`/`const`. See [docs/architecture/autoconfig-ru
 
 - **After a Firefox update**: run `~/scripts/firefox-autoconfig.sh`
   or `cd` here and run `./userChromeJS/install-autoconfig.sh`.
-- **Change window size percentages**: edit `_widthPct`, `_heightPct`,
-  `_minW`, `_minH` in `userChromeJS/fixed-window-size.uc.js`, then
-  re-run the installer. Quit and reopen Firefox.
+- **Change window size percentages**: set the `fws.*` prefs in this
+  machine's `user.js` (see README). No re-install; restart Firefox.
+  Change the defaults in `_defaults` only for every machine at once.
 - **Add a new userChromeJS script**: write a `.uc.js` file in
   `userChromeJS/`. Use `var` for persistent state, use
   `Services.wm.addListener` for window events. Re-run installer.
