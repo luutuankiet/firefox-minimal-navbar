@@ -247,8 +247,8 @@ EdgyArc-fr directly — it is the better choice for that.
 ## userChromeJS -- fixed new-window size
 
 New browser windows (Cmd+N, "Open Link in New Window") open at a
-**relative size** (40% screen width, 67% height, minimum 600x600)
-instead of inheriting the current window's dimensions. The first window
+**relative size**, centered (default 40% screen width, 67% height,
+minimum 600x600, configurable per machine) instead of inheriting the current window's dimensions. The first window
 on startup keeps its natural size so your main working window stays
 large. Popups and DevTools are not affected.
 
@@ -285,10 +285,18 @@ cd chrome
 ```
 
 This assembles all `userChromeJS/*.uc.js` scripts into a single
-`autoconfig.cfg` and writes it (plus a pref file) into the Firefox app
-bundle at `/Applications/Firefox.app/Contents/Resources/`.
+`autoconfig.cfg` and writes it (plus a pref file) into the Firefox
+install:
 
-**4. Fully quit and reopen Firefox** (Cmd+Q, then relaunch).
+| OS | written to | notes |
+|---|---|---|
+| macOS | `/Applications/Firefox.app/Contents/Resources/` | wiped by every Firefox update, re-run after updating |
+| Linux | `/usr/lib/firefox/` (Mozilla's .deb) | uses `sudo`; the files are not owned by the package, so updates leave them in place |
+
+Set `FIREFOX_DIR` to point at another install location.
+
+**4. Fully quit and reopen Firefox** (Cmd+Q on macOS, close every
+window on Linux, then relaunch).
 
 ### Verify
 
@@ -320,11 +328,20 @@ own). It auto-detects the active Firefox profile by parsing
 `profiles.ini` and calls `install-autoconfig.sh`. One command, no
 arguments needed.
 
-### Changing the window size
+### Changing the window size (per machine)
 
-Edit `_widthPct`, `_heightPct`, `_minW`, `_minH` in
-`userChromeJS/fixed-window-size.uc.js`, re-run the installer, and
-restart Firefox.
+The size comes from integer Firefox prefs, so each machine sets its own
+without touching the repo. Put them in the profile's `user.js` (or set
+them in `about:config`), then restart Firefox. No re-install needed.
+
+```js
+user_pref("fws.widthPct", 50);   // percent of available screen width
+user_pref("fws.heightPct", 90);  // percent of available screen height
+user_pref("fws.minW", 600);      // floor, CSS pixels
+user_pref("fws.minH", 600);
+```
+
+Any pref left unset falls back to 40 / 67 / 600 / 600.
 
 ### Finding your profile
 

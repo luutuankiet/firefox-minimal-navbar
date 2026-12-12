@@ -3,28 +3,52 @@
 # Assembles userChromeJS scripts into autoconfig.cfg and installs them
 # into the Firefox app bundle.
 #
-# Firefox updates wipe the app bundle (Contents/Resources/), so re-run
-# this script after every update.
+# macOS: Firefox updates wipe the app bundle (Contents/Resources/), so
+# re-run this script after every update.
+# Linux: writes into the Firefox install dir (default /usr/lib/firefox,
+# the Mozilla .deb location) with sudo when that dir is not writable.
+# Override the location with FIREFOX_DIR=/path/to/firefox.
 #
 # Usage:
 #   cd <profile>/chrome
 #   ./userChromeJS/install-autoconfig.sh
 #
 # Or from anywhere via the ~/scripts/firefox-autoconfig.sh wrapper.
+#
+# Window size is per machine: set fws.* prefs in the profile's user.js,
+# see userChromeJS/fixed-window-size.uc.js. No re-install needed for that.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 CHROME_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-FIREFOX_APP="/Applications/Firefox.app"
-RESOURCES="$FIREFOX_APP/Contents/Resources"
+case "$(uname -s)" in
+  Darwin)
+    RESOURCES="${FIREFOX_DIR:-/Applications/Firefox.app}/Contents/Resources"
+    QUIT_HINT="Quit Firefox (Cmd+Q) and reopen to activate."
+    ;;
+  Linux)
+    RESOURCES="${FIREFOX_DIR:-/usr/lib/firefox}"
+    QUIT_HINT="Quit Firefox (all windows) and reopen to activate."
+    ;;
+  *)
+    echo "ERROR: unsupported OS $(uname -s)."
+    exit 1
+    ;;
+esac
 PREF_DIR="$RESOURCES/defaults/pref"
 
-if [ ! -d "$FIREFOX_APP" ]; then
-  echo "ERROR: $FIREFOX_APP not found."
-  echo "If Firefox is installed elsewhere, edit FIREFOX_APP at the top of this script."
+if [ ! -d "$RESOURCES" ]; then
+  echo "ERROR: $RESOURCES not found."
+  echo "Set FIREFOX_DIR to your Firefox install location."
   exit 1
+fi
+
+# sudo only when the install dir is not ours (Linux system packages).
+SUDO=""
+if [ ! -w "$RESOURCES" ]; then
+  SUDO="sudo"
 fi
 
 echo "Assembling autoconfig from $CHROME_DIR/userChromeJS/*.uc.js ..."
@@ -52,19 +76,19 @@ $(cat "$f")
 done
 
 # Write pref file
-mkdir -p "$PREF_DIR"
-cat > "$PREF_DIR/autoconfig.js" << 'PREF'
+$SUDO mkdir -p "$PREF_DIR"
+$SUDO tee "$PREF_DIR/autoconfig.js" > /dev/null << 'PREF'
 pref("general.config.filename", "autoconfig.cfg");
 pref("general.config.obscure_value", 0);
 pref("general.config.sandbox_enabled", false);
 PREF
 
 # Write assembled autoconfig.cfg
-printf '%s' "$CFG_CONTENT" > "$RESOURCES/autoconfig.cfg"
+printf '%s' "$CFG_CONTENT" | $SUDO tee "$RESOURCES/autoconfig.cfg" > /dev/null
 
 echo ""
 echo "Done. Installed:"
 echo "  $PREF_DIR/autoconfig.js"
 echo "  $RESOURCES/autoconfig.cfg"
 echo ""
-echo "Quit Firefox (Cmd+Q) and reopen to activate."
+echo "$QUIT_HINT"
